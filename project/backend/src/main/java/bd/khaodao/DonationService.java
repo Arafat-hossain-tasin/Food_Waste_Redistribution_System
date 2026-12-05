@@ -4,9 +4,13 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import static bd.khaodao.RescueSupport.lock;
+import static bd.khaodao.RescueSupport.role;
 import static bd.khaodao.RescueSupport.str;
 import static bd.khaodao.RescueSupport.user;
+import static bd.khaodao.RescueSupport.verified;
 
 @Service
 class DonationService {
@@ -29,5 +33,16 @@ class DonationService {
     private Map<String, Object> view(Map<String, Object> row) {
         String donorName = str(user(db, str(row, "donor")), "name");
         return DonationView.from(row, donorName, System.currentTimeMillis());
+    }
+
+    @Transactional
+    public Map<String, Object> donate(String actor, Map<String, Object> body) {
+        var donor = user(db, actor);
+        role(donor, "DONOR");
+        verified(donor);
+        lock(db);
+        var donation = DonationInput.parse(body);
+        long expiresAt = System.currentTimeMillis() + (long) (donation.expiryHours() * 3_600_000);
+        return view(donations.create(actor, donation, expiresAt));
     }
 }

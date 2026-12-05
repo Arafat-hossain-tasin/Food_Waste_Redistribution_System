@@ -45,4 +45,13 @@ class DonationRepository {
                 ORDER BY expiry_at,id LIMIT 1
                 """, category, quantity, now).stream().findFirst();
     }
+
+    Map<String, Object> create(String actor, DonationInput input, long expiry) {
+        db.update("""
+                INSERT INTO donations(donor,name,category,quantity,total_qty,unit,location,lat,lng,expiry_at,covers_delivery)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                """, actor, input.name(), input.category(), input.quantity(), input.quantity(),
+                input.unit(), input.location(), input.lat(), input.lng(), expiry, input.coversDelivery());
+        return one(db, "SELECT * FROM donations WHERE donor=? ORDER BY id DESC LIMIT 1", actor);
+    }
 }
