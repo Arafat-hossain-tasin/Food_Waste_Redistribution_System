@@ -106,6 +106,7 @@ class RequestService {
             case "accept" -> accept(actor, account, request);
             case "pickup" -> pickup(actor, account, request);
             case "cancel" -> cancel(actor, account, request);
+            case "complete" -> complete(actor, account, request);
             default -> { }
         }
         return Map.of("ok", true);
@@ -140,6 +141,27 @@ class RequestService {
             donations.restore(request.donationId(), request.quantity());
         }
         requests.updateStatus(request.id(), "CANCELLED");
+    }
+
+    private void complete(String actor, Map<String, Object> account, FoodRequest request) {
+        var donation = request.donationId() == null ? Map.<String, Object>of() : donations.find(request.donationId());
+        if (request.mode().equals("DELIVERY")) {
+            if (!actor.equals(request.rider())) {
+                throw fail(403, "Only the assigned rider can complete delivery.");
+            }
+            verified(account);
+            if (!request.status().equals("ON_THE_WAY")) {
+                throw fail(409, "Pick up the order first.");
+            }
+        } else {
+            if (!actor.equals(str(donation, "donor"))) {
+                throw fail(403, "Only the donor can confirm handover.");
+            }
+            if (!request.status().equals("ALLOCATED")) {
+                throw fail(409, "Order is not ready for handover.");
+            }
+        }
+        requests.updateStatus(request.id(), "COMPLETED");
     }
 
     private void requireAssignedRider(String actor, Map<String, Object> account, FoodRequest request) {
