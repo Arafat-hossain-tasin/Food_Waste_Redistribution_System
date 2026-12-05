@@ -1,13 +1,19 @@
 package bd.khaodao;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import static bd.khaodao.RescueSupport.fail;
 import static bd.khaodao.RescueSupport.role;
+import static bd.khaodao.RescueSupport.str;
+import static bd.khaodao.RescueSupport.text;
 
 @Service
 class IdentityService {
@@ -17,11 +23,16 @@ class IdentityService {
     private final ObjectMapper json;
     private final BCryptPasswordEncoder passwords;
 
-    IdentityService(AccountRepository accounts, ObjectMapper json, BCryptPasswordEncoder passwords) {
+    private final SessionRepository sessions;
+    private final LoginAttempts loginAttempts = new LoginAttempts();
+    private final SecureRandom random = new SecureRandom();
+
+    IdentityService(AccountRepository accounts, ObjectMapper json, BCryptPasswordEncoder passwords, SessionRepository sessions) {
         this.accounts = accounts;
         this.views = new AccountView(json);
         this.json = json;
         this.passwords = passwords;
+        this.sessions = sessions;
     }
 
     Map<String, Object> user(String username) {
@@ -46,5 +57,23 @@ class IdentityService {
         var form = RegistrationForm.read(body, json);
         accounts.insert(form, passwords.encode(form.password()));
         return Map.of("ok", true);
+    }
+
+    @Transactional
+    public Map<String, Object> login(Map<String, Object> body) {
+        String username = text(body, "username", 40, true).toLowerCase(Locale.ROOT);
+        String password = text(body, "password", 72, true);
+        loginAttempts.record(username);
+        var account = accounts.find(username).orElse(null);
+        if (account == null || !passwords.matches(password, str(account, "password_hash"))) {
+            throw fail(401, "Incorrect username or password.");
+        }
+        byte[] randomBytes = new byte[32];
+        random.nextBytes(randomBytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+        sessions.insert(SessionTokens.hash(token), username, System.currentTimeMillis() + 86_400_000L);
+        var response = userView(account, false);
+        response.put("token", token);
+        return response;
     }
 }
