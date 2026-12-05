@@ -3,17 +3,25 @@ package bd.khaodao;
 import java.security.Principal;
 import java.util.Map;
 import org.springframework.web.bind.annotation.*;
-import static bd.khaodao.RescueSupport.role;
 
 @RestController
 @RequestMapping("/api")
 class OperationsController {
-    private final Rescue service;
+    private final MatchingService matching;
+    private final ReportingService reporting;
 
-    OperationsController(Rescue service) {
-        this.service = service;
+    OperationsController(MatchingService matching, ReportingService reporting) {
+        this.matching = matching;
+        this.reporting = reporting;
     }
 
-    @PostMapping("/match") Object match(Principal p) { role(service.user(p.getName()),"ADMIN"); return Map.of("allocated",service.match()); }
-    @GetMapping("/report") Object report(Principal p) { return service.report(p.getName()); }
+    @PostMapping("/match")
+    Map<String, Object> match(Principal principal) {
+        return Map.of("allocated", matching.matchAsAdmin(principal.getName()));
+    }
+
+    @GetMapping("/report")
+    Map<String, Object> report(Principal principal) {
+        return reporting.report(principal.getName());
+    }
 }

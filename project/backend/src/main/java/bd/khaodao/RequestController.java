@@ -7,9 +7,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api")
 class RequestController {
-    private final Rescue service;
+    private final RequestService service;
 
-    RequestController(Rescue service) {
+    RequestController(RequestService service) {
         this.service = service;
     }
 
