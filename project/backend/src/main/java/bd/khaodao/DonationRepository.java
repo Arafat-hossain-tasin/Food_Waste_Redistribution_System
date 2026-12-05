@@ -54,4 +54,13 @@ class DonationRepository {
                 input.unit(), input.location(), input.lat(), input.lng(), expiry, input.coversDelivery());
         return one(db, "SELECT * FROM donations WHERE donor=? ORDER BY id DESC LIMIT 1", actor);
     }
+
+    Map<String, Object> findActive(long donationId) {
+        return one(db, "SELECT * FROM donations WHERE id=? AND deleted=FALSE", donationId);
+    }
+
+    void changeQuantity(long donationId, double previousQuantity, double quantity) {
+        db.update("UPDATE donations SET quantity=?,total_qty=total_qty+? WHERE id=?",
+                quantity, quantity - previousQuantity, donationId);
+    }
 }

@@ -6,7 +6,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import static bd.khaodao.RescueSupport.fail;
 import static bd.khaodao.RescueSupport.lock;
+import static bd.khaodao.RescueSupport.number;
 import static bd.khaodao.RescueSupport.role;
 import static bd.khaodao.RescueSupport.str;
 import static bd.khaodao.RescueSupport.user;
@@ -44,5 +46,18 @@ class DonationService {
         var donation = DonationInput.parse(body);
         long expiresAt = System.currentTimeMillis() + (long) (donation.expiryHours() * 3_600_000);
         return view(donations.create(actor, donation, expiresAt));
+    }
+
+    @Transactional
+    public Map<String, Object> edit(String actor, long donationId, Map<String, Object> body) {
+        role(user(db, actor), "DONOR");
+        lock(db);
+        var donation = donations.findActive(donationId);
+        if (!str(donation, "donor").equals(actor)) {
+            throw fail(403, "This donation belongs to another donor.");
+        }
+        double quantity = number(body, "quantity", 0, 1_000_000);
+        donations.changeQuantity(donationId, DonationStock.from(donation).quantity(), quantity);
+        return Map.of("ok", true);
     }
 }
