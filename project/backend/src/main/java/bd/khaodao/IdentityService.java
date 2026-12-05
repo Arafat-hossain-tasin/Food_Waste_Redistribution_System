@@ -84,4 +84,14 @@ class IdentityService {
     public void cleanup() {
         sessions.deleteExpired(System.currentTimeMillis());
     }
+
+    @Transactional
+    public Map<String, Object> review(String actor, String username, String action) {
+        role(user(actor), "ADMIN");
+        if (str(user(username), "role").equals("ADMIN")) {
+            throw fail(400, "Cannot review an admin.");
+        }
+        accounts.review(username, action.equals("verify"), action.equals("reject"));
+        return Map.of("ok", true);
+    }
 }

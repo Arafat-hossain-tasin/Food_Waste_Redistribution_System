@@ -37,4 +37,8 @@ class AccountRepository {
                 """, form.username(), passwordHash, form.name(), form.role(), form.phone(),
                 form.regNo(), form.address(), form.reason(), form.vehicle(), form.proof(), form.verified());
     }
+
+    void review(String username, boolean verified, boolean rejected) {
+        db.update("UPDATE app_users SET verified=?,rejected=? WHERE username=?", verified, rejected, username);
+    }
 }
