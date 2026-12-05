@@ -23,8 +23,6 @@ class Api {
     private final Rescue service;
     Api(Rescue service) { this.service=service; }
     @GetMapping("/health") Map<String,Object> health() { return Map.of("status","ok"); }
-    @PostMapping("/requests/{id}/{action:accept|pickup|complete|cancel|location}") Object action(Principal p,@PathVariable long id,@PathVariable String action,@RequestBody(required=false) Map<String,Object> b) { return service.action(p.getName(),id,action,b==null?Map.of():b); }
-    @GetMapping("/requests/{id}/track") Object track(Principal p,@PathVariable long id) { return service.track(p.getName(),id); }
     @PostMapping("/match") Object match(Principal p) { role(service.user(p.getName()),"ADMIN"); return Map.of("allocated",service.match()); }
     @GetMapping("/report") Object report(Principal p) { return service.report(p.getName()); }
 }
