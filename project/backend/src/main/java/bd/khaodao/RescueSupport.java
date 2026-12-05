@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 final class RescueSupport {
@@ -61,5 +62,21 @@ final class RescueSupport {
         if (!yes(user, "verified") || yes(user, "rejected")) {
             throw fail(403, "Your account must be approved by an admin first.");
         }
+    }
+
+    static Map<String, Object> one(JdbcTemplate db, String sql, Object... args) {
+        var rows = db.queryForList(sql, args);
+        if (rows.isEmpty()) {
+            throw fail(404, "Record not found.");
+        }
+        return rows.getFirst();
+    }
+
+    static Map<String, Object> user(JdbcTemplate db, String username) {
+        return one(db, "SELECT * FROM app_users WHERE username=?", username);
+    }
+
+    static void lock(JdbcTemplate db) {
+        db.queryForObject("SELECT id FROM inventory_lock WHERE id=1 FOR UPDATE", Integer.class);
     }
 }
