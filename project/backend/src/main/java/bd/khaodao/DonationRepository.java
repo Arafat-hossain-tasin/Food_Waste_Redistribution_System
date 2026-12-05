@@ -32,4 +32,8 @@ class DonationRepository {
         }
         db.update("UPDATE donations SET quantity=quantity-? WHERE id=?", quantity, row.get("id"));
     }
+
+    void restore(long donationId, double quantity) {
+        db.update("UPDATE donations SET quantity=quantity+? WHERE id=?", quantity, donationId);
+    }
 }
