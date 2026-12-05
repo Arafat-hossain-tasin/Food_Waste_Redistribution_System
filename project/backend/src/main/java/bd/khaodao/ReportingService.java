@@ -19,6 +19,10 @@ class ReportingService {
 
     Map<String, Object> report(String actor) {
         role(user(db, actor), "ADMIN");
-        return reports.counts();
+        var result = reports.counts();
+        result.put("allocated", reports.allocated());
+        result.put("totalQty", reports.totalQuantity());
+        result.put("remainingQty", reports.remainingQuantity(System.currentTimeMillis()));
+        return result;
     }
 }

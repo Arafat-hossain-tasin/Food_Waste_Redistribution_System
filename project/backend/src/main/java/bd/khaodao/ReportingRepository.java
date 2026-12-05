@@ -21,4 +21,16 @@ class ReportingRepository {
         report.put("unverified", db.queryForObject("SELECT COUNT(*) FROM app_users WHERE verified=FALSE AND rejected=FALSE", Long.class));
         return report;
     }
+
+    long allocated() {
+        return db.queryForObject("SELECT COUNT(*) FROM food_requests WHERE status IN ('ALLOCATED','ON_THE_WAY','COMPLETED')", Long.class);
+    }
+
+    double totalQuantity() {
+        return db.queryForObject("SELECT COALESCE(SUM(total_qty),0) FROM donations WHERE deleted=FALSE", Double.class);
+    }
+
+    double remainingQuantity(long now) {
+        return db.queryForObject("SELECT COALESCE(SUM(quantity),0) FROM donations WHERE deleted=FALSE AND expiry_at>?", Double.class, now);
+    }
 }
