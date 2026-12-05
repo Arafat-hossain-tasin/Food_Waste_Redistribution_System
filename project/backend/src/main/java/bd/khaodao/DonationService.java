@@ -49,15 +49,19 @@ class DonationService {
     }
 
     @Transactional
-    public Map<String, Object> edit(String actor, long donationId, Map<String, Object> body) {
+    public Map<String, Object> edit(String actor, long donationId, Map<String, Object> body, boolean delete) {
         role(user(db, actor), "DONOR");
         lock(db);
         var donation = donations.findActive(donationId);
         if (!str(donation, "donor").equals(actor)) {
             throw fail(403, "This donation belongs to another donor.");
         }
-        double quantity = number(body, "quantity", 0, 1_000_000);
-        donations.changeQuantity(donationId, DonationStock.from(donation).quantity(), quantity);
+        if (delete) {
+            donations.softDelete(donationId);
+        } else {
+            double quantity = number(body, "quantity", 0, 1_000_000);
+            donations.changeQuantity(donationId, DonationStock.from(donation).quantity(), quantity);
+        }
         return Map.of("ok", true);
     }
 }

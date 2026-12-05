@@ -63,4 +63,8 @@ class DonationRepository {
         db.update("UPDATE donations SET quantity=?,total_qty=total_qty+? WHERE id=?",
                 quantity, quantity - previousQuantity, donationId);
     }
+
+    void softDelete(long donationId) {
+        db.update("UPDATE donations SET deleted=TRUE WHERE id=?", donationId);
+    }
 }
