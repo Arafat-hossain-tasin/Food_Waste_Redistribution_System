@@ -36,4 +36,29 @@ class OperationsRepositoryTest {
         assertEquals(java.util.List.of(new PendingFoodRequest(2, "rice", 2), new PendingFoodRequest(6, "rice", 3)),
             new MatchingRepository(db).pending());
     }
+
+    void donation(long id, double stock, double total, long expiry, boolean deleted) {
+        db.update("""
+            INSERT INTO donations(id,donor,name,category,quantity,total_qty,unit,location,lat,lng,expiry_at,covers_delivery,deleted)
+            VALUES (?,'donor','Rice','rice',?,?,'kg','Dhaka',23.78,90.40,?,FALSE,?)
+            """, id, stock, total, expiry, deleted);
+    }
+
+    @Test void reportSeparatesHistoricalAndAvailableStock() {
+        account("admin", "ADMIN", true, false);
+        account("donor", "DONOR", true, false);
+        account("receiver", "NGO", false, false);
+        account("rejected", "NGO", false, true);
+        donation(1, 3, 7, Long.MAX_VALUE, false);
+        donation(2, 4, 4, 0, false);
+        donation(3, 5, 5, Long.MAX_VALUE, true);
+        request(1, "receiver", "PENDING", 1);
+        request(2, "receiver", "ON_THE_WAY", 1);
+        request(3, "receiver", "COMPLETED", 1);
+        request(4, "receiver", "CANCELLED", 1);
+
+        var report = new ReportingService(new ReportingRepository(db), db).report("admin");
+        assertEquals(java.util.Map.of("donations", 2L, "requests", 4L, "users", 4L,
+            "unverified", 1L, "allocated", 2L, "totalQty", 11.0, "remainingQty", 3.0), report);
+    }
 }
