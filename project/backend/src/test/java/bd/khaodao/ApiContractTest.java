@@ -53,4 +53,13 @@ class ApiContractTest {
         mvc.perform(post("/api/register").contentType("application/json").content("{"))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Invalid JSON request."));
     }
+
+    @Test void routesUseExtractedControllers() {
+        var controllers = mappings.getHandlerMethods().entrySet().stream()
+            .filter(entry -> entry.getKey().getPatternValues().stream().anyMatch(path -> path.startsWith("/api/")))
+            .map(entry -> entry.getValue().getBeanType().getSimpleName())
+            .collect(Collectors.toSet());
+        assertEquals(Set.of("Api", "SessionController", "AccountReviewController",
+            "DonationController", "RequestController", "OperationsController"), controllers);
+    }
 }
