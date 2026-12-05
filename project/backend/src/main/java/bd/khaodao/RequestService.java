@@ -104,6 +104,7 @@ class RequestService {
         var request = requests.find(requestId);
         switch (action) {
             case "accept" -> accept(actor, account, request);
+            case "pickup" -> pickup(actor, account, request);
             default -> { }
         }
         return Map.of("ok", true);
@@ -117,5 +118,21 @@ class RequestService {
             throw fail(409, "This delivery is no longer available.");
         }
         requests.assignRider(request.id(), actor);
+    }
+
+    private void pickup(String actor, Map<String, Object> account, FoodRequest request) {
+        requireAssignedRider(actor, account, request);
+        if (!request.status().equals("ALLOCATED")) {
+            throw fail(409, "Cannot pick up this order.");
+        }
+        requests.updateStatus(request.id(), "ON_THE_WAY");
+    }
+
+    private void requireAssignedRider(String actor, Map<String, Object> account, FoodRequest request) {
+        role(account, "RIDER");
+        verified(account);
+        if (!actor.equals(request.rider())) {
+            throw fail(403, "You are not the assigned rider.");
+        }
     }
 }

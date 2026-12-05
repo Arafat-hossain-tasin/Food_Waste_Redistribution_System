@@ -37,4 +37,8 @@ class RequestRepository {
     void assignRider(long requestId, String rider) {
         db.update("UPDATE food_requests SET rider = ? WHERE id = ?", rider, requestId);
     }
+
+    void updateStatus(long requestId, String status) {
+        db.update("UPDATE food_requests SET status = ? WHERE id = ?", status, requestId);
+    }
 }
