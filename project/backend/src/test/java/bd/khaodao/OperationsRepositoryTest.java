@@ -90,4 +90,17 @@ class OperationsRepositoryTest {
         assertEquals(2.0, db.queryForObject("SELECT quantity FROM donations WHERE id=2", Double.class));
         assertEquals("ALLOCATED", db.queryForObject("SELECT status FROM food_requests WHERE id=1", String.class));
     }
+
+    @Test void repeatingMatchingDoesNotAllocateTwiceOrOverspend() {
+        account("donor", "DONOR", true, false);
+        account("receiver", "NGO", true, false);
+        donation(1, 5, 5, Long.MAX_VALUE, false);
+        request(1, "receiver", "PENDING", 4);
+        request(2, "receiver", "PENDING", 2);
+
+        assertEquals(1, matching().match());
+        assertEquals(0, matching().match());
+        assertEquals(1.0, db.queryForObject("SELECT quantity FROM donations WHERE id=1", Double.class));
+        assertEquals("PENDING", db.queryForObject("SELECT status FROM food_requests WHERE id=2", String.class));
+    }
 }
