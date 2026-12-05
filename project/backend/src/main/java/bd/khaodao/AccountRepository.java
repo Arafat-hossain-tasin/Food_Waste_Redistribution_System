@@ -28,4 +28,13 @@ class AccountRepository {
     List<Map<String, Object>> allByUsername() {
         return db.queryForList("SELECT * FROM app_users ORDER BY username");
     }
+
+    void insert(RegistrationForm form, String passwordHash) {
+        db.update("""
+                INSERT INTO app_users
+                (username,password_hash,name,role,phone,reg_no,address,reason,vehicle,proof,verified,rejected)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,FALSE)
+                """, form.username(), passwordHash, form.name(), form.role(), form.phone(),
+                form.regNo(), form.address(), form.reason(), form.vehicle(), form.proof(), form.verified());
+    }
 }
