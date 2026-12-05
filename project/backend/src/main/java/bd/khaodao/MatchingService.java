@@ -6,6 +6,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static bd.khaodao.RescueSupport.id;
 import static bd.khaodao.RescueSupport.lock;
+import static bd.khaodao.RescueSupport.role;
+import static bd.khaodao.RescueSupport.user;
 
 @Service
 class MatchingService {
@@ -33,5 +35,11 @@ class MatchingService {
             }
         }
         return allocated;
+    }
+
+    @Transactional
+    public int matchAsAdmin(String actor) {
+        role(user(db, actor), "ADMIN");
+        return match();
     }
 }
