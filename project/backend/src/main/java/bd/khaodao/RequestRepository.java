@@ -41,4 +41,9 @@ class RequestRepository {
     void updateStatus(long requestId, String status) {
         db.update("UPDATE food_requests SET status = ? WHERE id = ?", status, requestId);
     }
+
+    void updateLocation(long requestId, double latitude, double longitude) {
+        db.update("UPDATE food_requests SET rider_lat = ?, rider_lng = ? WHERE id = ?", latitude, longitude,
+            requestId);
+    }
 }

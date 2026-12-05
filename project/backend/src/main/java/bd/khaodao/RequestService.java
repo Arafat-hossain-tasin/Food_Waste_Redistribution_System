@@ -107,6 +107,7 @@ class RequestService {
             case "pickup" -> pickup(actor, account, request);
             case "cancel" -> cancel(actor, account, request);
             case "complete" -> complete(actor, account, request);
+            case "location" -> location(actor, account, request, payload);
             default -> { }
         }
         return Map.of("ok", true);
@@ -162,6 +163,17 @@ class RequestService {
             }
         }
         requests.updateStatus(request.id(), "COMPLETED");
+    }
+
+    private void location(String actor, Map<String, Object> account, FoodRequest request,
+                          Map<String, Object> payload) {
+        requireAssignedRider(actor, account, request);
+        if (!request.status().equals("ON_THE_WAY")) {
+            throw fail(409, "Location can only be sent while delivering.");
+        }
+        double lat = number(payload, "lat", -90, 90);
+        double lng = number(payload, "lng", -180, 180);
+        requests.updateLocation(request.id(), lat, lng);
     }
 
     private void requireAssignedRider(String actor, Map<String, Object> account, FoodRequest request) {
