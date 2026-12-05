@@ -105,6 +105,7 @@ class RequestService {
         switch (action) {
             case "accept" -> accept(actor, account, request);
             case "pickup" -> pickup(actor, account, request);
+            case "cancel" -> cancel(actor, account, request);
             default -> { }
         }
         return Map.of("ok", true);
@@ -126,6 +127,19 @@ class RequestService {
             throw fail(409, "Cannot pick up this order.");
         }
         requests.updateStatus(request.id(), "ON_THE_WAY");
+    }
+
+    private void cancel(String actor, Map<String, Object> account, FoodRequest request) {
+        if (!actor.equals(request.receiver()) && !str(account, "role").equals("ADMIN")) {
+            throw fail(403, "Only the receiver or admin can cancel.");
+        }
+        if (!List.of("PENDING", "ALLOCATED").contains(request.status())) {
+            throw fail(409, "Cannot cancel this order at this stage.");
+        }
+        if (request.donationId() != null) {
+            donations.restore(request.donationId(), request.quantity());
+        }
+        requests.updateStatus(request.id(), "CANCELLED");
     }
 
     private void requireAssignedRider(String actor, Map<String, Object> account, FoodRequest request) {
