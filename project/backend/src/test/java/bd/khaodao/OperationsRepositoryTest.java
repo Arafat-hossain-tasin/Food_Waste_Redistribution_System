@@ -61,4 +61,17 @@ class OperationsRepositoryTest {
         assertEquals(java.util.Map.of("donations", 2L, "requests", 4L, "users", 4L,
             "unverified", 1L, "allocated", 2L, "totalQty", 11.0, "remainingQty", 3.0), report);
     }
+
+    MatchingService matching() {
+        return new MatchingService(new MatchingRepository(db), new DonationRepository(db), db);
+    }
+
+    @Test void operationsRejectNonAdministrators() {
+        account("donor", "DONOR", true, false);
+        var reporting = new ReportingService(new ReportingRepository(db), db);
+        var reportError = assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> reporting.report("donor"));
+        var matchError = assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> matching().matchAsAdmin("donor"));
+        assertEquals(403, reportError.getStatusCode().value());
+        assertEquals(403, matchError.getStatusCode().value());
+    }
 }
