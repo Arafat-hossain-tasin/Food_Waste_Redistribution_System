@@ -74,4 +74,20 @@ class OperationsRepositoryTest {
         assertEquals(403, reportError.getStatusCode().value());
         assertEquals(403, matchError.getStatusCode().value());
     }
+
+    @Test void matchUsesEarliestEligibleDonationAndUpdatesInventory() {
+        account("donor", "DONOR", true, false);
+        account("receiver", "NGO", true, false);
+        long now = System.currentTimeMillis();
+        donation(1, 5, 5, now + 200_000, false);
+        donation(2, 5, 5, now + 100_000, false);
+        donation(3, 9, 9, now + 80_000, true);
+        donation(4, 9, 9, now - 80_000, false);
+        request(1, "receiver", "PENDING", 3);
+
+        assertEquals(1, matching().match());
+        assertEquals(2L, db.queryForObject("SELECT donation_id FROM food_requests WHERE id=1", Long.class));
+        assertEquals(2.0, db.queryForObject("SELECT quantity FROM donations WHERE id=2", Double.class));
+        assertEquals("ALLOCATED", db.queryForObject("SELECT status FROM food_requests WHERE id=1", String.class));
+    }
 }
