@@ -1,7 +1,6 @@
 package bd.khaodao;
 
 import java.util.List;
-import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -15,11 +14,11 @@ class RequestRepository {
         this.db = db;
     }
 
-    Map<String, Object> find(long requestId) {
-        return one(db, "SELECT * FROM food_requests WHERE id = ?", requestId);
+    FoodRequest find(long requestId) {
+        return FoodRequest.from(one(db, "SELECT * FROM food_requests WHERE id = ?", requestId));
     }
 
-    List<Map<String, Object>> all() {
-        return db.queryForList("SELECT * FROM food_requests ORDER BY id");
+    List<FoodRequest> all() {
+        return db.queryForList("SELECT * FROM food_requests ORDER BY id").stream().map(FoodRequest::from).toList();
     }
 }
