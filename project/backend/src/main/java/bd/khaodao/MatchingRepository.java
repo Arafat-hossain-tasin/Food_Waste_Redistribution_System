@@ -1,7 +1,6 @@
 package bd.khaodao;
 
 import java.util.List;
-import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -20,7 +19,8 @@ class MatchingRepository {
         ORDER BY r.id
         """;
 
-    List<Map<String, Object>> pending() {
-        return db.queryForList(PENDING);
+    List<PendingFoodRequest> pending() {
+        return db.query(PENDING, (row, index) -> new PendingFoodRequest(
+            row.getLong("id"), row.getString("category"), row.getDouble("quantity")));
     }
 }
