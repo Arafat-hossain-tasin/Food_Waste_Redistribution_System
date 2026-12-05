@@ -1,0 +1,72 @@
+package bd.khaodao;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
+import static bd.khaodao.RescueSupport.str;
+import static bd.khaodao.RescueSupport.user;
+import static bd.khaodao.RescueSupport.yes;
+
+@Service
+class RequestService {
+    private final JdbcTemplate db;
+    private final RequestRepository requests;
+    private final DonationRepository donations;
+
+    RequestService(JdbcTemplate db, RequestRepository requests, DonationRepository donations) {
+        this.db = db;
+        this.requests = requests;
+        this.donations = donations;
+    }
+
+    public List<Map<String, Object>> requests(String actor) {
+        var account = user(db, actor);
+        return requests.all().stream().filter(request -> canList(actor, account, request))
+            .map(this::requestView).toList();
+    }
+
+    private boolean canList(String actor, Map<String, Object> account, FoodRequest request) {
+        String actorRole = str(account, "role");
+        return actorRole.equals("ADMIN") || involved(actor, request)
+            || (actorRole.equals("RIDER") && yes(account, "verified") && !yes(account, "rejected")
+                && request.mode().equals("DELIVERY") && request.status().equals("ALLOCATED")
+                && request.rider() == null);
+    }
+
+    private boolean involved(String actor, FoodRequest request) {
+        if (actor.equals(request.receiver()) || actor.equals(request.rider())) {
+            return true;
+        }
+        return request.donationId() != null && actor.equals(str(donations.find(request.donationId()), "donor"));
+    }
+
+    private Map<String, Object> requestView(FoodRequest request) {
+        var out = new LinkedHashMap<String, Object>();
+        out.put("id", request.id());
+        out.put("category", request.category());
+        out.put("quantity", request.quantity());
+        out.put("status", request.status());
+        out.put("mode", request.mode());
+        out.put("rider", request.rider());
+        out.put("fee", request.fee());
+        out.put("ngo", request.receiver());
+        out.put("ngoName", user(db, request.receiver()).get("name"));
+        out.put("feePayer", request.feePayer());
+        out.put("dropLat", request.dropLatitude());
+        out.put("dropLng", request.dropLongitude());
+        out.put("dropAddress", request.dropAddress());
+        if (request.donationId() != null) {
+            var donation = donations.find(request.donationId());
+            out.put("matchedFood", donation.get("name"));
+            out.put("donor", donation.get("donor"));
+            out.put("donorName", user(db, str(donation, "donor")).get("name"));
+            out.put("pickAddress", donation.get("location"));
+            out.put("pickLat", donation.get("lat"));
+            out.put("pickLng", donation.get("lng"));
+        }
+        return out;
+    }
+}
