@@ -5,10 +5,9 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import static bd.khaodao.RescueSupport.str;
-import static bd.khaodao.RescueSupport.user;
-import static bd.khaodao.RescueSupport.yes;
+import static bd.khaodao.RescueSupport.*;
 
 @Service
 class RequestService {
@@ -68,5 +67,33 @@ class RequestService {
             out.put("pickLng", donation.get("lng"));
         }
         return out;
+    }
+
+    @Transactional
+    public Map<String, Object> order(String actor, Map<String, Object> payload) {
+        var account = user(db, actor);
+        role(account, "NGO", "INDIVIDUAL");
+        verified(account);
+        lock(db);
+        var input = RequestInput.read(payload);
+
+        String category = input.category();
+        String status = "PENDING";
+        String payer = "RECEIVER";
+        double fee = 0;
+        if (input.donationId() != null) {
+            var donation = donations.find(input.donationId());
+            donations.reserve(donation, input.quantity());
+            category = str(donation, "category");
+            status = "ALLOCATED";
+            if (input.mode().equals("DELIVERY")) {
+                fee = DeliveryEstimate.fee(num(donation, "lat"), num(donation, "lng"),
+                    input.dropLatitude(), input.dropLongitude());
+                payer = yes(donation, "covers_delivery") ? "DONOR" : "RECEIVER";
+            }
+        }
+
+        return requestView(requests.insert(new NewFoodRequest(actor, input.donationId(), category, input.quantity(),
+            status, input.mode(), input.dropLatitude(), input.dropLongitude(), input.dropAddress(), fee, payer)));
     }
 }
