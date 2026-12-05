@@ -41,4 +41,15 @@ class AccountRepository {
     void review(String username, boolean verified, boolean rejected) {
         db.update("UPDATE app_users SET verified=?,rejected=? WHERE username=?", verified, rejected, username);
     }
+
+    boolean hasAdmin() {
+        return db.queryForObject("SELECT COUNT(*) FROM app_users WHERE role='ADMIN'", Integer.class) > 0;
+    }
+
+    void insertAdmin(String username, String passwordHash) {
+        db.update("""
+                INSERT INTO app_users(username,password_hash,name,role,phone,verified,rejected)
+                VALUES (?,?,?,'ADMIN','',TRUE,FALSE)
+                """, username, passwordHash, "Administrator");
+    }
 }

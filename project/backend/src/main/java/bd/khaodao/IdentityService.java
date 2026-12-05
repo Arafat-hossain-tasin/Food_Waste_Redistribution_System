@@ -1,11 +1,13 @@
 package bd.khaodao;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,13 +28,19 @@ class IdentityService {
     private final SessionRepository sessions;
     private final LoginAttempts loginAttempts = new LoginAttempts();
     private final SecureRandom random = new SecureRandom();
+    private final String admin;
+    private final String adminPassword;
 
-    IdentityService(AccountRepository accounts, ObjectMapper json, BCryptPasswordEncoder passwords, SessionRepository sessions) {
+    IdentityService(AccountRepository accounts, ObjectMapper json, BCryptPasswordEncoder passwords,
+                    SessionRepository sessions, @Value("${app.admin.username}") String admin,
+                    @Value("${app.admin.password}") String adminPassword) {
         this.accounts = accounts;
         this.views = new AccountView(json);
         this.json = json;
         this.passwords = passwords;
         this.sessions = sessions;
+        this.admin = admin;
+        this.adminPassword = adminPassword;
     }
 
     Map<String, Object> user(String username) {
@@ -93,5 +101,18 @@ class IdentityService {
         }
         accounts.review(username, action.equals("verify"), action.equals("reject"));
         return Map.of("ok", true);
+    }
+
+    void seedAdmin() {
+        if (accounts.hasAdmin()) {
+            return;
+        }
+        if (adminPassword.length() < 12 || adminPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalStateException("Set ADMIN_PASSWORD to a unique password of 12-72 bytes before starting.");
+        }
+        if (!admin.matches("[a-zA-Z0-9_.-]{3,40}")) {
+            throw new IllegalStateException("Invalid ADMIN_USERNAME");
+        }
+        accounts.insertAdmin(admin, passwords.encode(adminPassword));
     }
 }
