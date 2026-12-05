@@ -23,10 +23,6 @@ class Api {
     private final Rescue service;
     Api(Rescue service) { this.service=service; }
     @GetMapping("/health") Map<String,Object> health() { return Map.of("status","ok"); }
-    @PostMapping("/register") Object register(@RequestBody Map<String,Object> b) { return service.register(b); }
-    @PostMapping("/login") Object login(@RequestBody Map<String,Object> b) { return service.login(b); }
-    @PostMapping("/logout") Object logout(@RequestHeader("Authorization") String auth) { service.logout(auth.substring(7)); return Map.of("ok",true); }
-    @GetMapping("/me") Object me(Principal p) { return service.userView(service.user(p.getName()), false); }
     @GetMapping("/users") Object users(Principal p) { return service.users(p.getName()); }
     @PostMapping("/users/{username}/{action:verify|reject}") Object review(Principal p,@PathVariable String username,@PathVariable String action) { return service.review(p.getName(),username,action); }
     @GetMapping("/donations") Object donations(Principal p,@RequestParam(defaultValue="0") int mine) { return service.donations(p.getName(),mine==1); }
