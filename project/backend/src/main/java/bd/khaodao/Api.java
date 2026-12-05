@@ -8,15 +8,14 @@ import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
+
+import static bd.khaodao.RescueSupport.*;
 
 @RestController
 @RequestMapping("/api")
@@ -38,7 +37,7 @@ class Api {
     @PostMapping("/requests") Object order(Principal p,@RequestBody Map<String,Object> b) { return service.order(p.getName(),b); }
     @PostMapping("/requests/{id}/{action:accept|pickup|complete|cancel|location}") Object action(Principal p,@PathVariable long id,@PathVariable String action,@RequestBody(required=false) Map<String,Object> b) { return service.action(p.getName(),id,action,b==null?Map.of():b); }
     @GetMapping("/requests/{id}/track") Object track(Principal p,@PathVariable long id) { return service.track(p.getName(),id); }
-    @PostMapping("/match") Object match(Principal p) { service.role(service.user(p.getName()),"ADMIN"); return Map.of("allocated",service.match()); }
+    @PostMapping("/match") Object match(Principal p) { role(service.user(p.getName()),"ADMIN"); return Map.of("allocated",service.match()); }
     @GetMapping("/report") Object report(Principal p) { return service.report(p.getName()); }
 }
 
@@ -52,28 +51,12 @@ class Rescue implements ApplicationRunner {
            @Value("${app.admin.username}") String admin, @Value("${app.admin.password}") String adminPassword) {
         this.db=db; this.passwords=passwords; this.json=json; this.admin=admin; this.adminPassword=adminPassword;
     }
-    static ResponseStatusException fail(int status,String msg) { return new ResponseStatusException(HttpStatusCode.valueOf(status),msg); }
-    static String text(Map<String,Object> b,String key,int max,boolean required) {
-        Object value=b.get(key); String s=value instanceof String ? ((String)value).trim():"";
-        if ((required && s.isEmpty()) || s.length()>max) throw fail(400,"Invalid " + key + " (maximum " + max + " characters).");
-        return s;
-    }
-    static double number(Map<String,Object> b,String key,double min,double max) {
-        try { double n=Double.parseDouble(String.valueOf(b.get(key))); if (!Double.isFinite(n)||n<min||n>max) throw new IllegalArgumentException(); return n; }
-        catch(Exception e) { throw fail(400,"Invalid " + key + ". Expected " + min + " to " + max + "."); }
-    }
-    static String str(Map<String,Object> b,String k) { return Objects.toString(b.get(k),""); }
-    static long id(Map<String,Object> b,String k) { return ((Number)b.get(k)).longValue(); }
-    static double num(Map<String,Object> b,String k) { return ((Number)b.get(k)).doubleValue(); }
-    static boolean yes(Map<String,Object> b,String k) { return Boolean.TRUE.equals(b.get(k)); }
-    Map<String,Object> one(String sql,Object... args) { var rows=db.queryForList(sql,args); if(rows.isEmpty()) throw fail(404,"Record not found."); return rows.get(0); }
-    Map<String,Object> user(String username) { return one("SELECT * FROM app_users WHERE username=?",username); }
+    Map<String,Object> one(String sql,Object... args) { return RescueSupport.one(db, sql, args); }
+    Map<String,Object> user(String username) { return RescueSupport.user(db, username); }
     public void logout(String token) { db.update("DELETE FROM sessions WHERE token_hash=?",Security.hash(token)); }
     public void cleanup() { db.update("DELETE FROM sessions WHERE expires_at<?",System.currentTimeMillis()); }
     public Object users(String actor) { role(user(actor),"ADMIN"); return db.queryForList("SELECT * FROM app_users ORDER BY username").stream().map(u -> userView(u,true)).toList(); }
-    void role(Map<String,Object> u,String... roles) { if(!Arrays.asList(roles).contains(str(u,"role"))) throw fail(403,"Your account cannot perform this action."); }
-    void verified(Map<String,Object> u) { if(!yes(u,"verified")||yes(u,"rejected")) throw fail(403,"Your account must be approved by an admin first."); }
-    void lock() { db.queryForObject("SELECT id FROM inventory_lock WHERE id=1 FOR UPDATE",Integer.class); }
+    void lock() { RescueSupport.lock(db); }
     @Override public void run(ApplicationArguments args) {
         if(db.queryForObject("SELECT COUNT(*) FROM app_users WHERE role='ADMIN'",Integer.class)>0) return;
         if(adminPassword.length()<12 || adminPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72) throw new IllegalStateException("Set ADMIN_PASSWORD to a unique password of 12-72 bytes before starting.");
