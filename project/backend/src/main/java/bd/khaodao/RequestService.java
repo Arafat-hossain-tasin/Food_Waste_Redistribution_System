@@ -3,6 +3,7 @@ package bd.khaodao;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -182,5 +183,36 @@ class RequestService {
         if (!actor.equals(request.rider())) {
             throw fail(403, "You are not the assigned rider.");
         }
+    }
+
+    public Map<String, Object> track(String actor, long requestId) {
+        var request = requests.find(requestId);
+        if (!str(user(db, actor), "role").equals("ADMIN") && !involved(actor, request)) {
+            throw fail(403, "This order is private.");
+        }
+        if (request.donationId() == null) {
+            throw fail(409, "Waiting for food allocation.");
+        }
+        var donation = donations.find(request.donationId());
+        var out = requestView(request);
+        out.put("food", donation.get("name"));
+        out.put("qty", request.quantity());
+        out.put("pick", Map.of("lat", donation.get("lat"), "lng", donation.get("lng"),
+            "address", donation.get("location")));
+        if (request.dropLatitude() != null) {
+            out.put("drop", Map.of("lat", request.dropLatitude(), "lng", request.dropLongitude(),
+                "address", Objects.toString(request.dropAddress(), "")));
+        }
+        if (request.rider() != null) {
+            var rider = user(db, request.rider());
+            double lat = request.riderLatitude() == null ? num(donation, "lat") : request.riderLatitude();
+            double lng = request.riderLongitude() == null ? num(donation, "lng") : request.riderLongitude();
+            out.put("rider", Map.of("name", rider.get("name"), "phone", rider.get("phone"),
+                "vehicle", str(rider, "vehicle"), "lat", lat, "lng", lng));
+            if (request.dropLatitude() != null) {
+                out.put("etaMin", DeliveryEstimate.minutes(lat, lng, request.dropLatitude(), request.dropLongitude()));
+            }
+        }
+        return out;
     }
 }
