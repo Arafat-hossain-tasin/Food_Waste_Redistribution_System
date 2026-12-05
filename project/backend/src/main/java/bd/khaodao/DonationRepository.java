@@ -2,6 +2,7 @@ package bd.khaodao;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -35,5 +36,13 @@ class DonationRepository {
 
     void restore(long donationId, double quantity) {
         db.update("UPDATE donations SET quantity=quantity+? WHERE id=?", quantity, donationId);
+    }
+
+    Optional<Map<String, Object>> earliestAvailable(Object category, Object quantity, long now) {
+        return db.queryForList("""
+                SELECT * FROM donations
+                WHERE deleted=FALSE AND category=? AND quantity>=? AND expiry_at>?
+                ORDER BY expiry_at,id LIMIT 1
+                """, category, quantity, now).stream().findFirst();
     }
 }
