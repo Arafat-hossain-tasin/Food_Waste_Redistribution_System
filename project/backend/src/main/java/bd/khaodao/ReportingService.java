@@ -1,17 +1,24 @@
 package bd.khaodao;
 
 import java.util.Map;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+
+import static bd.khaodao.RescueSupport.role;
+import static bd.khaodao.RescueSupport.user;
 
 @Service
 class ReportingService {
     private final ReportingRepository reports;
+    private final JdbcTemplate db;
 
-    ReportingService(ReportingRepository reports) {
+    ReportingService(ReportingRepository reports, JdbcTemplate db) {
         this.reports = reports;
+        this.db = db;
     }
 
-    Map<String, Object> report() {
+    Map<String, Object> report(String actor) {
+        role(user(db, actor), "ADMIN");
         return reports.counts();
     }
 }
