@@ -23,10 +23,6 @@ class Api {
     private final Rescue service;
     Api(Rescue service) { this.service=service; }
     @GetMapping("/health") Map<String,Object> health() { return Map.of("status","ok"); }
-    @GetMapping("/donations") Object donations(Principal p,@RequestParam(defaultValue="0") int mine) { return service.donations(p.getName(),mine==1); }
-    @PostMapping("/donations") Object donate(Principal p,@RequestBody Map<String,Object> b) { return service.donate(p.getName(),b); }
-    @PutMapping("/donations/{id}") Object edit(Principal p,@PathVariable long id,@RequestBody Map<String,Object> b) { return service.edit(p.getName(),id,b,false); }
-    @DeleteMapping("/donations/{id}") Object delete(Principal p,@PathVariable long id) { return service.edit(p.getName(),id,Map.of(),true); }
     @GetMapping("/requests") Object requests(Principal p) { return service.requests(p.getName()); }
     @PostMapping("/requests") Object order(Principal p,@RequestBody Map<String,Object> b) { return service.order(p.getName(),b); }
     @PostMapping("/requests/{id}/{action:accept|pickup|complete|cancel|location}") Object action(Principal p,@PathVariable long id,@PathVariable String action,@RequestBody(required=false) Map<String,Object> b) { return service.action(p.getName(),id,action,b==null?Map.of():b); }
