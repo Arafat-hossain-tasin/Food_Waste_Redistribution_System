@@ -96,4 +96,26 @@ class RequestService {
         return requestView(requests.insert(new NewFoodRequest(actor, input.donationId(), category, input.quantity(),
             status, input.mode(), input.dropLatitude(), input.dropLongitude(), input.dropAddress(), fee, payer)));
     }
+
+    @Transactional
+    public Map<String, Object> action(String actor, long requestId, String action, Map<String, Object> payload) {
+        lock(db);
+        var account = user(db, actor);
+        var request = requests.find(requestId);
+        switch (action) {
+            case "accept" -> accept(actor, account, request);
+            default -> { }
+        }
+        return Map.of("ok", true);
+    }
+
+    private void accept(String actor, Map<String, Object> account, FoodRequest request) {
+        role(account, "RIDER");
+        verified(account);
+        if (!request.mode().equals("DELIVERY") || !request.status().equals("ALLOCATED")
+            || request.rider() != null) {
+            throw fail(409, "This delivery is no longer available.");
+        }
+        requests.assignRider(request.id(), actor);
+    }
 }

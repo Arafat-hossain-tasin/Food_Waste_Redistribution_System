@@ -33,4 +33,8 @@ class RequestRepository {
         return FoodRequest.from(one(db, "SELECT * FROM food_requests WHERE receiver = ? ORDER BY id DESC LIMIT 1",
             request.receiver()));
     }
+
+    void assignRider(long requestId, String rider) {
+        db.update("UPDATE food_requests SET rider = ? WHERE id = ?", rider, requestId);
+    }
 }
