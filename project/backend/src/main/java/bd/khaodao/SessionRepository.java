@@ -16,4 +16,12 @@ class SessionRepository {
         db.update("INSERT INTO sessions(token_hash,username,expires_at) VALUES (?,?,?)",
                 tokenHash, username, expiresAt);
     }
+
+    void delete(String tokenHash) {
+        db.update("DELETE FROM sessions WHERE token_hash=?", tokenHash);
+    }
+
+    void deleteExpired(long now) {
+        db.update("DELETE FROM sessions WHERE expires_at<?", now);
+    }
 }

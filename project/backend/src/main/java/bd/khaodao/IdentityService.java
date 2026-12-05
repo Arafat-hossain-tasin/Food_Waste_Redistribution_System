@@ -76,4 +76,12 @@ class IdentityService {
         response.put("token", token);
         return response;
     }
+
+    public void logout(String token) {
+        sessions.delete(SessionTokens.hash(token));
+    }
+
+    public void cleanup() {
+        sessions.deleteExpired(System.currentTimeMillis());
+    }
 }
