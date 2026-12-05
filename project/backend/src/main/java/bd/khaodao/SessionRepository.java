@@ -1,5 +1,7 @@
 package bd.khaodao;
 
+import java.util.Map;
+import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -23,5 +25,12 @@ class SessionRepository {
 
     void deleteExpired(long now) {
         db.update("DELETE FROM sessions WHERE expires_at<?", now);
+    }
+
+    Optional<Map<String, Object>> authenticatedUser(String tokenHash, long now) {
+        return db.queryForList("""
+                SELECT u.username,u.role FROM sessions s JOIN app_users u ON u.username=s.username
+                WHERE s.token_hash=? AND s.expires_at>?
+                """, tokenHash, now).stream().findFirst();
     }
 }
