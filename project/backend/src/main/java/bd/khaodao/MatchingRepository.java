@@ -23,4 +23,8 @@ class MatchingRepository {
         return db.query(PENDING, (row, index) -> new PendingFoodRequest(
             row.getLong("id"), row.getString("category"), row.getDouble("quantity")));
     }
+
+    void allocate(long requestId, long donationId) {
+        db.update("UPDATE food_requests SET donation_id=?,status='ALLOCATED' WHERE id=?", donationId, requestId);
+    }
 }
