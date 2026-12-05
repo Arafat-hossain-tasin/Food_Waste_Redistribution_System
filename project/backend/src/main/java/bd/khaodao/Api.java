@@ -2,7 +2,6 @@ package bd.khaodao;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.security.Principal;
 import java.security.SecureRandom;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,11 +19,7 @@ import static bd.khaodao.RescueSupport.*;
 @RestController
 @RequestMapping("/api")
 class Api {
-    private final Rescue service;
-    Api(Rescue service) { this.service=service; }
     @GetMapping("/health") Map<String,Object> health() { return Map.of("status","ok"); }
-    @PostMapping("/match") Object match(Principal p) { role(service.user(p.getName()),"ADMIN"); return Map.of("allocated",service.match()); }
-    @GetMapping("/report") Object report(Principal p) { return service.report(p.getName()); }
 }
 
 @Service
