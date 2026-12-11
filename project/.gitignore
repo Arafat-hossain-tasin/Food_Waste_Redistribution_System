@@ -1,0 +1,14 @@
+tools/
+backend/target/
+data/
+backend/data/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+*.mv.db
+*.trace.db
+.idea/
+*.iml

@@ -1,0 +1,8 @@
+tools
+backend/target
+data
+backend/data
+.git
+.env
+.env.*
+*.log
