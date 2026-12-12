@@ -67,3 +67,14 @@ Payment collection, password recovery and background mobile GPS are not implemen
 ## Collaboration
 
 [Commit history](https://github.com/Arafat-hossain-tasin/Food_Waste_Redistribution_System/commits/main/) · [Pull requests](https://github.com/Arafat-hossain-tasin/Food_Waste_Redistribution_System/pulls?q=is%3Apr+is%3Aclosed) · [Contributors](https://github.com/Arafat-hossain-tasin/Food_Waste_Redistribution_System/graphs/contributors)
+
+
+
+
+
+
+
+Login: https://khaodao-food-rescue-dhaka.vercel.app
+
+Email: arafat07190@gmail.com
+Password: WZcW_gAAJ-xGxIPShcdOx8eZ2ZX7Wu4K!a7
