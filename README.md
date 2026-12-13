@@ -73,8 +73,4 @@ Payment collection, password recovery and background mobile GPS are not implemen
 
 
 
-
-Login: https://khaodao-food-rescue-dhaka.vercel.app
-
-Email: arafat07190@gmail.com
-Password: WZcW_gAAJ-xGxIPShcdOx8eZ2ZX7Wu4K!a7
+\
